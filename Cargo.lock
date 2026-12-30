@@ -406,7 +406,7 @@ dependencies = [
 [[package]]
 name = "smithplates-cli"
 version = "0.1.0"
-source = "git+https://github.com/Smithplates/smithplates-cli.git?rev=64a6815dba329ca2617cf667e7f959c7304d5730#64a6815dba329ca2617cf667e7f959c7304d5730"
+source = "git+https://github.com/Smithplates/smithplates-cli.git?rev=3c08ce65b574f5cbb8f8fced6104f4ffabbe3a26#3c08ce65b574f5cbb8f8fced6104f4ffabbe3a26"
 dependencies = [
  "heck",
  "serde",

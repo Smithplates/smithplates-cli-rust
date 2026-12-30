@@ -16,7 +16,7 @@ proc-macro2 = "1"
 quote = "1"
 serde_json = "1"
 smithplates = { git = "https://github.com/Smithplates/Smithplates.git", rev = "22d9dd906e2c03a12d1c3a7507ad89c7ec1da8f6" }
-smithplates-cli = { git = "https://github.com/Smithplates/smithplates-cli.git", rev = "64a6815dba329ca2617cf667e7f959c7304d5730" }
+smithplates-cli = { git = "https://github.com/Smithplates/smithplates-cli.git", rev = "3c08ce65b574f5cbb8f8fced6104f4ffabbe3a26" }
 syn = { version = "3", features = ["full"] }
 tempfile = "3"
 

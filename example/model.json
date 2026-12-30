@@ -29,19 +29,19 @@
         },
         "urgent": {
           "target": "smithy.api#Boolean",
-          "traits": {"smithplates.cli#arg": {"long": "urgent", "short": "u"}}
+          "traits": {"smithplates.cli#flag": {"long": "urgent", "short": "u"}}
         },
         "tags": {
           "target": "demo#Tags",
-          "traits": {"smithplates.cli#arg": {"long": "tag", "short": "t"}}
+          "traits": {"smithplates.cli#option": {"long": "tag", "short": "t"}}
         },
         "detail": {
           "target": "smithy.api#Document",
-          "traits": {"smithplates.cli#arg": {"long": "detail", "encoding": "json"}}
+          "traits": {"smithplates.cli#option": {"long": "detail", "encoding": "json"}}
         },
         "attachment": {
           "target": "smithy.api#Blob",
-          "traits": {"smithplates.cli#arg": {"long": "attachment", "encoding": "base64"}}
+          "traits": {"smithplates.cli#option": {"long": "attachment", "encoding": "base64"}}
         }
       }
     },
