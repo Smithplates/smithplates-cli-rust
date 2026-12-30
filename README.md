@@ -157,8 +157,9 @@ the projected JSON on stdin and passes only the inner `settings` object:
 }
 ```
 
-The resulting file is `cli/cli.rs`. Declare the `smithplates-cli` model
-package and the Rust provider. Declare `Smithplates` for SQL traits.
+The resulting file is `cli/cli.rs`. For `Smithplates/smithplates-cli-rust:v0.1.0`,
+declare both `Smithplates/Smithplates:rust-v0.1.0` and
+`Smithplates/smithplates-cli:v0.1.0` alongside the provider, even without SQL.
 Library callers can use `smithplates_cli_rust::generate(&model, &settings)`
 to obtain the same source in memory.
 
@@ -178,3 +179,28 @@ Tests compare regeneration after reordering the model, check failure before
 publication, and compile fresh modules in disposable, locked consumer crates.
 For offline testing, fetch the locked dependencies of the root, `example`
 and `tests/adapters` crates first, then set `CARGO_NET_OFFLINE=true`.
+
+## Registry release
+
+On PRs and manual runs, [Release](.github/workflows/release.yml) checks
+`rusty-smithy.json` against the Cargo version, exact prerequisites and SHA-256
+of the locked `x86_64-unknown-linux-gnu` build. The staged executable generates
+`cli.rs` from the example in an empty directory outside the checkout.
+Before tagging the provider, confirm both [prerequisite tags](#provider-settings-and-adapters)
+are selectable (`active` or `deprecated`) on the registry's `main` branch.
+
+1. Keep `SMITHPLATES_RELEASES_ENABLED` unset until registry activation,
+   immutable releases and protected `v*` tags are in place. Restrict both
+   environments to those tags and require independent approval. Store
+   `REGISTRY_ISSUE_TOKEN` only in `registry-request`, scoped to Issues write
+   access on the registry alone.
+2. With rollout approval, set the repository variable to `true`. Before tagging,
+   verify the reviewed commit is in the first-parent history of `main`
+   (`git fetch origin main` then `git log --first-parent FETCH_HEAD`).
+   Create a protected `vX.Y.Z` tag matching `Cargo.toml` at that commit. Approve
+   `plugin-release`, then `registry-request` to submit for catalog review.
+   Only the first attempt can publish or submit.
+3. On failure, inspect the release and uploads. Search open and closed requests.
+   [Submit manually](https://github.com/Smithplates/rusty-smithy-plugin-registry/blob/main/docs/publisher.md)
+   only for a verified release with no request. Never move tags or replace
+   assets. Use a new version for changed bytes.
