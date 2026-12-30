@@ -56,10 +56,10 @@ inside the handlers. Help works without configuration:
 ```
 
 The JSON fixtures are Smithy 2.0 projections. To assemble the IDL yourself,
-use `smithy ast --no-config tests/adapters/http.smithy`. For SQLite, include
-the `Smithplates` model package explicitly alongside `smithplates-cli` and
-`smithplates-cli-rust`. With `SMITHPLATES_MODELS` set to the directory of
-Smithplates IDLs:
+use `smithy ast --no-config tests/adapters/http.smithy`. The provider's
+[registry prerequisites](README.md#provider-settings-and-adapters) apply to
+both adapters. For the SQLite projection, set `SMITHPLATES_MODELS` to the
+directory of Smithplates IDLs:
 
 ```sh
 smithy ast --no-config tests/adapters/sqlite.smithy \
