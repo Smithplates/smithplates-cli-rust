@@ -1,0 +1,63 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "sample.store#DeleteItem": {
+      "type": "operation",
+      "input": {"target": "smithplates.codegen.sql#DerivedStruct"},
+      "output": {"target": "sample.store#DeleteItemOutput"},
+      "traits": {"smithplates.codegen.sql#sqlDeriveDelete": {"targetTable": "sample.store#Item"}}
+    },
+    "sample.store#DeleteItemOutput": {
+      "type": "structure",
+      "members": {"deleted": {"target": "smithy.api#Boolean", "traits": {"smithy.api#required": {}}}},
+      "traits": {"smithy.api#output": {}}
+    },
+    "sample.store#FindItem": {
+      "type": "operation",
+      "input": {"target": "smithplates.codegen.sql#DerivedStruct"},
+      "output": {"target": "sample.store#Item"},
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {"targetTable": "sample.store#Item"},
+        "smithy.api#readonly": {}
+      }
+    },
+    "sample.store#Inventory": {
+      "type": "service", "version": "1",
+      "operations": [{"target": "sample.store#DeleteItem"}, {"target": "sample.store#FindItem"}],
+      "traits": {"smithplates.codegen.sql#sqlService": {}}
+    },
+    "sample.store#Item": {
+      "type": "structure",
+      "members": {
+        "itemId": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlColumn": {"name": "item_key"},
+            "smithplates.codegen.sql#sqlColumnIndex": {"index": 2},
+            "smithplates.codegen.sql#sqlPrimaryKey": {},
+            "smithy.api#required": {}
+          }
+        },
+        "warehouse": {
+          "target": "smithy.api#Integer",
+          "traits": {
+            "smithplates.codegen.sql#sqlColumn": {"name": "warehouse_id"},
+            "smithplates.codegen.sql#sqlColumnIndex": {"index": 1},
+            "smithplates.codegen.sql#sqlPrimaryKey": {},
+            "smithy.api#required": {}
+          }
+        },
+        "displayName": {
+          "target": "smithy.api#String",
+          "traits": {"smithplates.codegen.sql#sqlColumn": {"name": "display_name"}, "smithy.api#required": {}}
+        },
+        "inStock": {
+          "target": "smithy.api#Boolean",
+          "traits": {"smithplates.codegen.sql#sqlColumn": {"name": "in_stock"}}
+        }
+      },
+      "traits": {"smithplates.codegen.sql#sqlTable": {"name": "catalog_items"}}
+    },
+    "smithplates.codegen.sql#DerivedStruct": {"type": "structure", "members": {}}
+  }
+}

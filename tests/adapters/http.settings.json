@@ -1,0 +1,6 @@
+{
+  "service": "sample.api#Catalog",
+  "derive": [
+    {"kind": "http", "operation": "sample.api#GetItem", "path": ["items", "fetch"]}
+  ]
+}

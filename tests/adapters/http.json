@@ -1,0 +1,50 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "sample.api#Catalog": {
+      "type": "service", "version": "1",
+      "operations": [{"target": "sample.api#DeleteItem"}, {"target": "sample.api#GetItem"}]
+    },
+    "sample.api#DeleteItem": {
+      "type": "operation",
+      "input": {"target": "sample.api#DeleteItemInput"},
+      "output": {"target": "smithy.api#Unit"},
+      "traits": {
+        "smithy.api#http": {"method": "DELETE", "uri": "/items/{itemId}", "code": 204},
+        "smithy.api#idempotent": {}
+      }
+    },
+    "sample.api#DeleteItemInput": {
+      "type": "structure",
+      "members": {
+        "itemId": {"target": "smithy.api#String", "traits": {"smithy.api#httpLabel": {}, "smithy.api#required": {}}}
+      },
+      "traits": {"smithy.api#input": {}}
+    },
+    "sample.api#GetItem": {
+      "type": "operation",
+      "input": {"target": "sample.api#GetItemInput"},
+      "output": {"target": "sample.api#GetItemOutput"},
+      "traits": {
+        "smithy.api#http": {"method": "GET", "uri": "/items/{itemId}", "code": 200},
+        "smithy.api#readonly": {}
+      }
+    },
+    "sample.api#GetItemInput": {
+      "type": "structure",
+      "members": {
+        "itemId": {"target": "smithy.api#String", "traits": {"smithy.api#httpLabel": {}, "smithy.api#required": {}}},
+        "search": {"target": "smithy.api#String", "traits": {"smithy.api#httpQuery": "search-term"}}
+      },
+      "traits": {"smithy.api#input": {}}
+    },
+    "sample.api#GetItemOutput": {
+      "type": "structure",
+      "members": {
+        "displayName": {"target": "smithy.api#String", "traits": {"smithy.api#required": {}}},
+        "inStock": {"target": "smithy.api#Boolean"}
+      },
+      "traits": {"smithy.api#output": {}}
+    }
+  }
+}
