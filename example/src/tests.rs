@@ -56,6 +56,31 @@ fn inject_a_handler_and_inspect_typed_data() {
 }
 
 #[test]
+fn optional_documents_distinguish_missing_from_json_null() {
+    for (args, expected) in [
+        (vec![], None),
+        (vec!["--detail", "null"], Some(json!(null))),
+        (
+            vec!["--detail", r#"{"id":null}"#],
+            Some(json!({"id": null})),
+        ),
+    ] {
+        let argv = ["app", "notes", "preview", "draft"].into_iter().chain(args);
+        let Invocation::PreviewNote(input) = cli::parse(argv).unwrap();
+        assert_eq!(input.detail, expected);
+        let json = serde_json::to_string(&input).unwrap();
+        let decoded: PreviewNoteInput = serde_json::from_str(&json).unwrap();
+        assert_eq!(decoded, input);
+
+        let output = super::Preview.preview_note(input).unwrap();
+        let json = serde_json::to_value(&output).unwrap();
+        assert_eq!(json.get("detail"), expected.as_ref());
+        let decoded: PreviewNoteOutput = serde_json::from_value(json).unwrap();
+        assert_eq!(decoded, output);
+    }
+}
+
+#[test]
 fn help_and_parse_errors_never_call_the_handler() {
     let mut recorder = Recorder::default();
     for (args, expected) in [

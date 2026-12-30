@@ -100,3 +100,84 @@ fn accept_repeated_positionals_and_flags_in_order() {
         })
     );
 }
+
+struct Readings(cli::OpSelfOutput);
+
+impl cli::Handler for Readings {
+    fn self_(&mut self, _: cli::OpSelfInput) -> Result<cli::OpSelfOutput, String> {
+        Ok(self.0.clone())
+    }
+
+    fn check_numbers(
+        &mut self,
+        _: cli::CheckNumbersInput,
+    ) -> Result<cli::CheckNumbersOutput, String> {
+        unreachable!()
+    }
+
+    fn upload(&mut self, _: cli::UploadInput) -> Result<cli::UploadOutput, String> {
+        unreachable!()
+    }
+}
+
+#[test]
+fn validate_floating_point_output_before_serialization() {
+    let args = ["demo", "check"];
+    let valid = cli::OpSelfOutput {
+        peak: f32::MAX,
+        average: None,
+        samples: vec![-0.25],
+        sample_rates: None,
+    };
+    let mut handler = Readings(valid.clone());
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    assert_eq!(cli::run(args, &mut handler, &mut stdout, &mut stderr), 0);
+    assert!(stderr.is_empty());
+    let decoded: cli::OpSelfOutput = serde_json::from_slice(&stdout).unwrap();
+    assert_eq!(decoded, valid);
+
+    for (member, invalid) in [
+        (
+            "peak",
+            cli::OpSelfOutput {
+                peak: valid.peak * 2.0,
+                ..valid.clone()
+            },
+        ),
+        (
+            "average",
+            cli::OpSelfOutput {
+                average: Some(f64::NAN),
+                ..valid.clone()
+            },
+        ),
+        (
+            "samples",
+            cli::OpSelfOutput {
+                samples: vec![0.0, f32::NEG_INFINITY],
+                ..valid.clone()
+            },
+        ),
+        (
+            "sampleRates",
+            cli::OpSelfOutput {
+                sample_rates: Some(vec![1.0, f64::INFINITY]),
+                ..valid
+            },
+        ),
+    ] {
+        let mut handler = Readings(invalid);
+        let error = parse(args).unwrap().dispatch(&mut handler).unwrap_err();
+        assert!(
+            error.contains("non-finite") && error.contains(member),
+            "{error}"
+        );
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        assert_eq!(cli::run(args, &mut handler, &mut stdout, &mut stderr), 1);
+        assert!(stdout.is_empty(), "{stdout:?}");
+        assert_eq!(
+            String::from_utf8(stderr).unwrap(),
+            format!("error: {error}\n")
+        );
+    }
+}

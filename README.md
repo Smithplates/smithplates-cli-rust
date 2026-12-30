@@ -7,10 +7,9 @@ path. Building a consumer is a separate step.
 
 ## Run the example
 
-Run these commands from the repository root. The source build uses Rust
-1.101.0 and the [command planner](https://github.com/Smithplates/smithplates-cli)
-in `../smithplates-cli`. With a prebuilt provider, use its path in place of
-`target/debug/smithplates-cli-rust` and skip the first command.
+Run these commands from the repository root with Rust 1.101.0. With a
+prebuilt provider, use its path in place of `target/debug/smithplates-cli-rust`
+and skip the first command.
 
 ```sh
 cargo build --locked --bin smithplates-cli-rust
@@ -47,7 +46,12 @@ cmp example/src/cli.rs target/regenerated/cli.rs
 
 Generate into your crate's `src` directory. Use the [consumer manifest](example/Cargo.toml)
 and commit your lockfile. The parser needs clap 4.6, serde 1 with `derive`,
-serde_json 1 and, for blob inputs, base64 0.23.
+serde_json 1 and, for blob inputs, base64 0.23. Enable `serde_json/arbitrary_precision`
+in the consumer to preserve large integers and long decimals in `Document` values:
+
+```toml
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+```
 
 ```rust
 pub mod cli;
@@ -91,7 +95,12 @@ fn main() -> std::process::ExitCode {
 | Output error | 1 | May be partial | Error diagnostic |
 
 Help and usage errors skip dispatch. A failed write never retries the handler.
-Return public error messages from handlers; the CLI prints them verbatim.
+`dispatch` rejects NaN and infinities in floating-point outputs, including
+list elements. `run` reports these errors on stderr and returns 1 with empty
+stdout. Return public error messages from handlers; the CLI prints them verbatim.
+The planner rejects `@sensitive` input and output members. Generated `Debug`
+implementations include field values. Keep sensitive data out of command
+arguments and diagnostic logs.
 
 ## Types and arguments
 
@@ -113,6 +122,8 @@ Required fields use `T`. Optional fields use `Option<T>`, including flags
 and lists. An absent flag is `None`. Struct fields are snake case, with a
 trailing underscore for Rust keywords. Serde preserves Smithy names, omits
 `None` and encodes output blobs as byte arrays. Unit outputs produce `{}`.
+For an optional `Document`, a missing member deserializes as `None` and an
+explicit JSON `null` as `Some(serde_json::Value::Null)`.
 The planner rejects nested lists, unsupported shapes and ambiguous bindings.
 
 ## Provider settings and adapters

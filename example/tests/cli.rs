@@ -51,6 +51,16 @@ fn preview_a_note() {
 }
 
 #[test]
+fn preserve_document_numbers_beyond_machine_precision() {
+    let detail = "[18446744073709551617123456789,0.12345678901234567890123456789]";
+    let text = run(&["notes", "preview", "draft", "--detail", detail], 0);
+    assert_eq!(
+        text,
+        format!("{{\"detail\":{detail},\"headline\":\"draft\"}}\n")
+    );
+}
+
+#[test]
 fn separate_help_usage_and_handler_errors() {
     let help = run(&["notes", "preview", "--help"], 0);
     for hint in [

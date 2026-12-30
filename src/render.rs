@@ -31,12 +31,22 @@ pub(super) fn parser(projection: &Value, service: &str, plan: &Plan) -> Result<S
         parse.extend(quote! {
             #path => Ok(Invocation::#op(#input { #(#values,)* })),
         });
+        let checks = command
+            .outputs
+            .iter()
+            .filter_map(|field| finite_check(&command.operation, field));
         dispatch.extend(quote! {
-            Self::#op(input) => handler.#method(input).map(Output::#op),
+            Self::#op(input) => {
+                let output = handler.#method(input)?;
+                #(#checks)*
+                Ok(Output::#op(output))
+            }
         });
     }
 
+    let document_reader = document_reader(plan);
     let module = quote! {
+        #document_reader
         #models
 
         /// Implement each selected operation on the application's own state.
@@ -50,7 +60,7 @@ pub(super) fn parser(projection: &Value, service: &str, plan: &Plan) -> Result<S
         pub enum Output { #outputs }
 
         impl Invocation {
-            /// Run a previously validated invocation once.
+            /// Run the handler once and reject non-finite floating-point results.
             pub fn dispatch(self, handler: &mut dyn Handler) -> Result<Output, String> {
                 match self { #dispatch }
             }
@@ -90,6 +100,27 @@ pub(super) fn parser(projection: &Value, service: &str, plan: &Plan) -> Result<S
     Ok(source)
 }
 
+fn document_reader(plan: &Plan) -> Option<TokenStream> {
+    let needed = plan.commands.iter().any(|command| {
+        command
+            .inputs
+            .iter()
+            .map(|input| &input.field)
+            .chain(&command.outputs)
+            .any(|field| !field.required && field.kind == Kind::Document)
+    });
+    needed.then(|| {
+        quote! {
+            /// Serde's field default handles absence. A present null is a document.
+            fn present_document<'de, D: serde::Deserializer<'de>>(
+                deserializer: D,
+            ) -> Result<Option<serde_json::Value>, D::Error> {
+                serde::Deserialize::deserialize(deserializer).map(Some)
+            }
+        }
+    })
+}
+
 fn model<'a>(name: &syn::Ident, fields: impl Iterator<Item = &'a Field>) -> TokenStream {
     let members = fields.map(|field| {
         let name = &field.name;
@@ -98,8 +129,14 @@ fn model<'a>(name: &syn::Ident, fields: impl Iterator<Item = &'a Field>) -> Toke
         if field.required {
             quote! { #[serde(rename = #name)] pub #ident: #ty }
         } else {
+            let presence = (field.kind == Kind::Document).then(|| {
+                quote! {
+                    #[serde(default, deserialize_with = "present_document")]
+                }
+            });
             quote! {
                 #[serde(rename = #name, skip_serializing_if = "Option::is_none")]
+                #presence
                 pub #ident: Option<#ty>
             }
         }
@@ -108,6 +145,27 @@ fn model<'a>(name: &syn::Ident, fields: impl Iterator<Item = &'a Field>) -> Toke
         #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
         pub struct #name { #(#members,)* }
     }
+}
+
+// serde_json silently serializes non-finite floats as null. Check the typed
+// result before returning it to either the caller or the JSON writer.
+fn finite_check(operation: &str, field: &Field) -> Option<TokenStream> {
+    let name = format_ident!("{}", field_ident(&field.name));
+    let invalid = match &field.kind {
+        Kind::Float | Kind::Double if field.required => quote! { !output.#name.is_finite() },
+        Kind::Float | Kind::Double => quote! { output.#name.is_some_and(|n| !n.is_finite()) },
+        Kind::List(inner) if matches!(**inner, Kind::Float | Kind::Double) => {
+            let flatten = (!field.required).then(|| quote! { .flatten() });
+            quote! { output.#name.iter() #flatten .any(|n| !n.is_finite()) }
+        }
+        _ => return None,
+    };
+    let message = format!("{operation} output: non-finite value in {}", field.name);
+    Some(quote! {
+        if #invalid {
+            return Err(#message.into());
+        }
+    })
 }
 
 fn rust_type(kind: &Kind) -> TokenStream {

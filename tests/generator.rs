@@ -127,6 +127,35 @@ fn reject_collisions_after_escaping_rust_names() {
 }
 
 #[test]
+fn unsupported_inputs_fail_during_planning() {
+    let mut model: Value = serde_json::from_str(MODEL).unwrap();
+    for target in ["demo#PreviewNoteOutput", "smithy.api#Timestamp"] {
+        model["shapes"]["demo#PreviewNoteInput"]["members"]["title"]["target"] = json!(target);
+        let error = generate(&model, &json!({"service": "demo#Tools"})).unwrap_err();
+        assert!(
+            error.contains("demo#PreviewNoteInput$title") && error.contains(target),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn sensitive_members_never_reach_the_generated_parser_or_output() {
+    for (shape, name) in [
+        ("demo#PreviewNoteInput", "title"),
+        ("demo#PreviewNoteOutput", "headline"),
+    ] {
+        let mut model: Value = serde_json::from_str(MODEL).unwrap();
+        model["shapes"][shape]["members"][name]["traits"]["smithy.api#sensitive"] = json!({});
+        let error = generate(&model, &json!({"service": "demo#Tools"})).unwrap_err();
+        assert!(
+            error.contains("smithy.api#sensitive") && error.contains(name),
+            "{error}"
+        );
+    }
+}
+
+#[test]
 fn compile_and_test_fresh_output_in_the_locked_consumer() {
     let dir = tempdir().unwrap();
     let app = dir.path();
@@ -144,7 +173,7 @@ fn compile_and_test_fresh_output_in_the_locked_consumer() {
     fs::copy("tests/fixtures/kinds.rs", app.join("tests/kinds.rs")).unwrap();
     let result = Command::new(env!("CARGO"))
         .current_dir(app)
-        .args(["test", "--locked"])
+        .args(["test", "--locked", "--no-fail-fast"])
         .env("CARGO_TARGET_DIR", app.join("target"))
         .env("CARGO_BUILD_JOBS", "2")
         .env("CARGO_INCREMENTAL", "0")

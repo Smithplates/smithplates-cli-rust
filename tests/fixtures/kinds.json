@@ -53,7 +53,19 @@
     "demo#Flags": {"type": "list", "member": {"target": "smithy.api#Boolean"}},
     "demo#Self": {
       "type": "operation",
-      "traits": {"smithplates.cli#command": {"path": ["check"]}}
+      "traits": {"smithplates.cli#command": {"path": ["check"]}},
+      "output": {"target": "demo#Readings"}
+    },
+    "demo#Floats": {"type": "list", "member": {"target": "smithy.api#Float"}},
+    "demo#Doubles": {"type": "list", "member": {"target": "smithy.api#Double"}},
+    "demo#Readings": {
+      "type": "structure",
+      "members": {
+        "peak": {"target": "smithy.api#Float", "traits": {"smithy.api#required": {}}},
+        "average": {"target": "smithy.api#Double"},
+        "samples": {"target": "demo#Floats", "traits": {"smithy.api#required": {}}},
+        "sampleRates": {"target": "demo#Doubles"}
+      }
     }
   }
 }
