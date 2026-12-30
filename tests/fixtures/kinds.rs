@@ -60,6 +60,48 @@ fn choose_the_whole_path_and_preserve_original_names() {
 }
 
 #[test]
+fn boolean_options_take_values_and_flags_preserve_presence() {
+    let configure = |args: &[&str]| {
+        let command = ["demo", "configure"];
+        parse(command.into_iter().chain(args.iter().copied()))
+    };
+    assert_eq!(
+        configure(&["--enabled", "false", "-f"]).unwrap(),
+        Invocation::Configure(cli::ConfigureInput {
+            enabled: false,
+            force: true,
+            visible: None,
+            verbose: None,
+        })
+    );
+    assert_eq!(
+        configure(&[
+            "-e",
+            "true",
+            "--force=false",
+            "--visible=false",
+            "--verbose",
+        ])
+        .unwrap(),
+        Invocation::Configure(cli::ConfigureInput {
+            enabled: true,
+            force: false,
+            visible: Some(false),
+            verbose: Some(true),
+        })
+    );
+    for args in [
+        &["--force"][..],
+        &["--enabled", "true"],
+        &["--force", "--enabled"],
+        &["--force", "--enabled", "true", "--visible"],
+        &["--force", "--enabled", "yes"],
+    ] {
+        assert!(configure(args).is_err(), "{args:?}");
+    }
+}
+
+#[test]
 fn validate_all_scalars_and_list_elements() {
     for values in [
         vec!["check", "0"],
@@ -85,7 +127,7 @@ fn validate_all_scalars_and_list_elements() {
 }
 
 #[test]
-fn accept_repeated_positionals_and_flags_in_order() {
+fn accept_repeated_positionals_and_options_in_order() {
     let args = [
         "demo", "data", "values", "upload", "-1", "2", "--blobs", "YQ==", "--docs", "null",
         "--blobs", "AAE=", "--docs", "[3]", "--flags", "false", "--flags", "true",
@@ -112,6 +154,10 @@ impl cli::Handler for Readings {
         &mut self,
         _: cli::CheckNumbersInput,
     ) -> Result<cli::CheckNumbersOutput, String> {
+        unreachable!()
+    }
+
+    fn configure(&mut self, _: cli::ConfigureInput) -> Result<cli::ConfigureOutput, String> {
         unreachable!()
     }
 

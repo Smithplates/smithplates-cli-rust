@@ -4,6 +4,8 @@ namespace demo
 
 use smithplates.cli#arg
 use smithplates.cli#command
+use smithplates.cli#flag
+use smithplates.cli#option
 
 service Tools {
     version: "1"
@@ -18,16 +20,16 @@ operation PreviewNote {
         @arg(position: 1)
         title: String
 
-        @arg(long: "urgent", short: "u")
+        @flag(long: "urgent", short: "u")
         urgent: Boolean
 
-        @arg(long: "tag", short: "t")
+        @option(long: "tag", short: "t")
         tags: Tags
 
-        @arg(long: "detail", encoding: "json")
+        @option(long: "detail", encoding: "json")
         detail: Document
 
-        @arg(long: "attachment", encoding: "base64")
+        @option(long: "attachment", encoding: "base64")
         attachment: Blob
     }
     output := {

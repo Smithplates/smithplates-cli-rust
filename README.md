@@ -105,18 +105,33 @@ arguments and diagnostic logs.
 ## Types and arguments
 
 The planner selects explicit `@command` operations on the service and its
-resources. Position numbers start at 1. Other members default to kebab-case
-long flags. `@arg` can change the flag or add a short alias.
+resources. Choose one binding per input member:
+
+| Annotation | Behavior |
+| --- | --- |
+| `@arg(position: 1)` | Positional argument. `position` is required and starts at 1. |
+| `@option(long: "tag", short: "t")` | Named argument. Each occurrence takes a value, e.g. `--tag work` or `-t work`. |
+| `@flag(long: "urgent", short: "u")` | Scalar Boolean or Boolean alias only. `--urgent` and `-u` set true; `--urgent=false` sets false. |
+
+For `@option` and `@flag`, `long` defaults to the kebab-case member name
+and `short` is optional. Without an annotation, scalar Booleans become flags
+and all other inputs become options, including lists of Booleans.
+An input marked `@required` must appear. An explicit `false` satisfies it.
+
+**Migration:** Keep `@arg(position: ...)` for positional arguments. Replace
+named `@arg` annotations with `@option` for values or `@flag` for Boolean
+switches. Import the new traits from `smithplates.cli`. Only `@arg` and
+`@option` accept `encoding`. See the [updated notes model](example/notes.smithy).
 
 | Smithy | Rust | CLI value |
 | --- | --- | --- |
 | String | `String` | UTF-8 text |
-| Boolean | `bool` | `--urgent` means true; `--urgent=false` sets false. Positional and list values take `true` or `false`. |
+| Boolean | `bool` | Positional arguments, options and list elements take `true` or `false`, e.g. `--enabled false`. Flags use `=` for explicit values. |
 | Byte, Short, Integer, Long | `i8`, `i16`, `i32`, `i64` | Signed decimal integer in range |
 | Float, Double | `f32`, `f64` | Finite number |
 | Document | `serde_json::Value` | One JSON value |
 | Blob | `Vec<u8>` | Standard base64 with required padding |
-| List | `Vec<T>` | Repeat a flag once per element, or supply successive final positional values |
+| List | `Vec<T>` | Repeat an option once per element, or supply successive final positional values |
 
 Required fields use `T`. Optional fields use `Option<T>`, including flags
 and lists. An absent flag is `None`. Struct fields are snake case, with a

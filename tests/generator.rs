@@ -68,7 +68,7 @@ fn failures_leave_new_and_existing_outputs_untouched() {
         ("{", SETTINGS, "stdin"),
         (MODEL, "{", "settings"),
         (MODEL, "{}", "service"),
-        (&bad, SETTINGS, "duplicate flag"),
+        (&bad, SETTINGS, "duplicate long name --urgent"),
     ] {
         let result = invoke(model, settings, &out);
         assert!(!result.status.success());

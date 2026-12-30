@@ -257,12 +257,12 @@ fn argument(input: &Input) -> TokenStream {
                 arg.extend(quote! { .num_args(1..) });
             }
         }
-        Binding::Flag { long, short } => {
+        Binding::Option { long, short } | Binding::Flag { long, short } => {
             arg.extend(quote! { .long(#long) });
             if let Some(short) = short {
                 arg.extend(quote! { .short(#short) });
             }
-            if input.field.kind == Kind::Boolean && input.encoding == Encoding::Text {
+            if matches!(input.binding, Binding::Flag { .. }) {
                 // No default for an absent flag: preserve None, true and explicit false.
                 arg.extend(quote! {
                     .num_args(0..=1).require_equals(true).default_missing_value("true")

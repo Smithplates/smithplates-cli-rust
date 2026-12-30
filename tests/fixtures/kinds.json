@@ -6,6 +6,7 @@
       "version": "1",
       "operations": [
         {"target": "demo#CheckNumbers"},
+        {"target": "demo#Configure"},
         {"target": "demo#Self"},
         {"target": "demo#Upload"}
       ]
@@ -29,6 +30,25 @@
         "rate": {"target": "smithy.api#Double"},
         "gen": {"target": "smithy.api#String"},
         "enabled": {"target": "smithy.api#Boolean", "traits": {"smithy.api#required": {}}}
+      }
+    },
+    "demo#Configure": {
+      "type": "operation",
+      "traits": {"smithplates.cli#command": {"path": ["configure"]}},
+      "input": {"target": "demo#ConfigureInput"}
+    },
+    "demo#Toggle": {"type": "boolean"},
+    "demo#ConfigureInput": {
+      "type": "structure",
+      "members": {
+        "enabled": {"target": "smithy.api#Boolean", "traits": {
+          "smithy.api#required": {}, "smithplates.cli#option": {"short": "e"}
+        }},
+        "force": {"target": "demo#Toggle", "traits": {
+          "smithy.api#required": {}, "smithplates.cli#flag": {"short": "f"}
+        }},
+        "visible": {"target": "demo#Toggle", "traits": {"smithplates.cli#option": {}}},
+        "verbose": {"target": "smithy.api#Boolean", "traits": {"smithplates.cli#flag": {}}}
       }
     },
     "demo#Upload": {
