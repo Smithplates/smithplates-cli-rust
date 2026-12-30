@@ -42,7 +42,14 @@ pub(super) fn generate(schema: &Schema, command: &Command) -> Result<TokenStream
         let field = member(&output.name);
         // Qualify names so a missing column cannot become a SQLite string literal.
         columns.push(format!("t.{}", quoted(&column.name)?));
-        fields.push(quote! { #field: row.get(#index)? });
+        let read = match (&output.kind, output.required) {
+            (Kind::Boolean, true) => quote! { row.get::<_, SqlBoolean>(#index)?.0 },
+            (Kind::Boolean, false) => {
+                quote! { row.get::<_, Option<SqlBoolean>>(#index)?.map(|value| value.0) }
+            }
+            _ => quote! { row.get(#index)? },
+        };
+        fields.push(quote! { #field: #read });
     }
 
     let mut predicates = Vec::new();
@@ -68,8 +75,14 @@ pub(super) fn generate(schema: &Schema, command: &Command) -> Result<TokenStream
         predicates.join(" AND "),
     );
     let (function, input, output) = names(command, "sqlite");
+    let boolean = command
+        .outputs
+        .iter()
+        .any(|field| field.kind == Kind::Boolean)
+        .then(boolean_reader);
     Ok(quote! {
         pub fn #function(connection: &::rusqlite::Connection, input: #input) -> Result<#output, String> {
+            #boolean
             connection.query_one(
                 #sql,
                 ::rusqlite::params![#(input.#params),*],
@@ -77,6 +90,24 @@ pub(super) fn generate(schema: &Schema, command: &Command) -> Result<TokenStream
             ).map_err(|error| format!("SQLite query failed: {error}"))
         }
     })
+}
+
+// Smithplates uses TEXT affinity for Boolean. Also accept native integer flags.
+fn boolean_reader() -> TokenStream {
+    quote! {
+        struct SqlBoolean(bool);
+
+        impl ::rusqlite::types::FromSql for SqlBoolean {
+            fn column_result(value: ::rusqlite::types::ValueRef<'_>) -> ::rusqlite::types::FromSqlResult<Self> {
+                use ::rusqlite::types::{FromSqlError, ValueRef};
+                match value {
+                    ValueRef::Integer(0) | ValueRef::Text(b"0") => Ok(Self(false)),
+                    ValueRef::Integer(1) | ValueRef::Text(b"1") => Ok(Self(true)),
+                    _ => Err(FromSqlError::Other("expected SQLite boolean 0 or 1".into())),
+                }
+            }
+        }
+    }
 }
 
 fn quoted(name: &str) -> Result<String, String> {

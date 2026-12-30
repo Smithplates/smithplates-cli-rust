@@ -54,6 +54,10 @@
         "inStock": {
           "target": "smithy.api#Boolean",
           "traits": {"smithplates.codegen.sql#sqlColumn": {"name": "in_stock"}}
+        },
+        "listed": {
+          "target": "smithy.api#Boolean",
+          "traits": {"smithplates.codegen.sql#sqlColumn": {"name": "is_listed"}, "smithy.api#required": {}}
         }
       },
       "traits": {"smithplates.codegen.sql#sqlTable": {"name": "catalog_items"}}

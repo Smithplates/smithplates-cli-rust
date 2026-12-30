@@ -4,7 +4,7 @@ namespace sample.api
 
 service Catalog {
     version: "1"
-    operations: [GetItem, DeleteItem]
+    operations: [GetItem, Echo, DeleteItem]
 }
 
 @readonly
@@ -24,7 +24,30 @@ operation GetItem {
         displayName: String
 
         inStock: Boolean
+        details: Document
+        price: Float
+        samples: Samples
     }
+}
+
+list Samples {
+    member: Float
+}
+
+@readonly
+@http(method: "GET", uri: "/echo/{key}", code: 200)
+operation Echo {
+    input: EchoFields
+    output: EchoFields
+}
+
+structure EchoFields {
+    @required
+    @httpLabel
+    key: String
+
+    @httpQuery("echo:revision")
+    revision: Integer
 }
 
 @idempotent

@@ -5,16 +5,17 @@ pub mod cli {
     include!(concat!(env!("ADAPTERS_DIR"), "/sqlite/cli.rs"));
 }
 
-struct Inventory(Connection);
+struct Inventory;
 
 impl cli::Handler for Inventory {
     fn find_item(&mut self, input: cli::FindItemInput) -> Result<cli::FindItemOutput, String> {
-        cli::find_item_sqlite(&self.0, input)
+        let path = env::var_os("INVENTORY_DB").ok_or("set INVENTORY_DB")?;
+        let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|_| "could not open inventory database")?;
+        cli::find_item_sqlite(&db, input)
     }
 }
 
-fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
-    let db =
-        Connection::open_with_flags(env::var("INVENTORY_DB")?, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    Ok(cli::run_env(&mut Inventory(db)))
+fn main() -> ExitCode {
+    cli::run_env(&mut Inventory)
 }

@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 use smithplates_cli_rust::generate;
 use std::fs::File;
+use std::path::Path;
 use std::process::Command;
 
 fn fixture(kind: &str) -> (Value, Value) {
@@ -72,6 +73,16 @@ fn reject_incomplete_or_unsupported_wire_bindings() {
             "httpLabel",
         ),
         (
+            "/sample.api#GetItem/traits/smithy.api#http/uri",
+            json!("/items/../{itemId}"),
+            "segment",
+        ),
+        (
+            "/sample.api#GetItem/traits/smithy.api#http/uri",
+            json!("/items/%2e%2e/{itemId}"),
+            "segment",
+        ),
+        (
             "/sample.api#GetItem/traits/smithy.api#http/code",
             json!(204),
             "204",
@@ -105,6 +116,21 @@ fn reject_incomplete_or_unsupported_wire_bindings() {
             "{message}"
         );
     }
+}
+
+#[test]
+fn sqlite_fixture_matches_the_generated_migration() {
+    let (model, _) = fixture("sqlite");
+    let settings = json!({"python": {"sql": {
+        "sqlite": {"enable": true, "migrationLocation": "db"},
+        "outputs": [{"sourceOutputDir": "src", "testOutputDir": "tests"}]
+    }}});
+    let generation = smithplates::generate(&model, &settings, Path::new(".")).unwrap();
+    let ddl = &generation.artifacts[Path::new("db/v1_initial_schema.sql")];
+    assert_eq!(
+        std::str::from_utf8(ddl).unwrap().trim_end(),
+        include_str!("adapters/sqlite.sql").trim_end()
+    );
 }
 
 #[test]
@@ -152,6 +178,8 @@ fn compile_and_run_the_generated_commands() {
             .unwrap();
         assert!(result.status.success(), "{result:?}");
     }
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .unwrap_or_else(|| dir.path().join("target").into_os_string());
     let result = Command::new(env!("CARGO"))
         .args([
             "test",
@@ -162,7 +190,7 @@ fn compile_and_run_the_generated_commands() {
             "tests/adapters/Cargo.toml",
         ])
         .env("ADAPTERS_DIR", dir.path())
-        .env("CARGO_TARGET_DIR", dir.path().join("target"))
+        .env("CARGO_TARGET_DIR", target)
         .env("CARGO_BUILD_JOBS", "2")
         .env("CARGO_PROFILE_DEV_DEBUG", "0")
         .env("CARGO_PROFILE_TEST_DEBUG", "0")

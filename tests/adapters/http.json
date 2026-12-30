@@ -3,7 +3,7 @@
   "shapes": {
     "sample.api#Catalog": {
       "type": "service", "version": "1",
-      "operations": [{"target": "sample.api#DeleteItem"}, {"target": "sample.api#GetItem"}]
+      "operations": [{"target": "sample.api#DeleteItem"}, {"target": "sample.api#Echo"}, {"target": "sample.api#GetItem"}]
     },
     "sample.api#DeleteItem": {
       "type": "operation",
@@ -20,6 +20,22 @@
         "itemId": {"target": "smithy.api#String", "traits": {"smithy.api#httpLabel": {}, "smithy.api#required": {}}}
       },
       "traits": {"smithy.api#input": {}}
+    },
+    "sample.api#Echo": {
+      "type": "operation",
+      "input": {"target": "sample.api#EchoFields"},
+      "output": {"target": "sample.api#EchoFields"},
+      "traits": {
+        "smithy.api#http": {"method": "GET", "uri": "/echo/{key}", "code": 200},
+        "smithy.api#readonly": {}
+      }
+    },
+    "sample.api#EchoFields": {
+      "type": "structure",
+      "members": {
+        "key": {"target": "smithy.api#String", "traits": {"smithy.api#httpLabel": {}, "smithy.api#required": {}}},
+        "revision": {"target": "smithy.api#Integer", "traits": {"smithy.api#httpQuery": "echo:revision"}}
+      }
     },
     "sample.api#GetItem": {
       "type": "operation",
@@ -42,9 +58,13 @@
       "type": "structure",
       "members": {
         "displayName": {"target": "smithy.api#String", "traits": {"smithy.api#required": {}}},
-        "inStock": {"target": "smithy.api#Boolean"}
+        "inStock": {"target": "smithy.api#Boolean"},
+        "details": {"target": "smithy.api#Document"},
+        "price": {"target": "smithy.api#Float"},
+        "samples": {"target": "sample.api#Samples"}
       },
       "traits": {"smithy.api#output": {}}
-    }
+    },
+    "sample.api#Samples": {"type": "list", "member": {"target": "smithy.api#Float"}}
   }
 }

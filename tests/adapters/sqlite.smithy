@@ -37,6 +37,10 @@ structure Item {
 
     @sqlColumn(name: "in_stock")
     inStock: Boolean
+
+    @required
+    @sqlColumn(name: "is_listed")
+    listed: Boolean
 }
 
 @readonly

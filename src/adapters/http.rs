@@ -120,7 +120,14 @@ fn request(input: &Value, command: &Command, uri: &str) -> Result<TokenStream, S
                 if !seen.insert(key) {
                     return Err(format!("duplicate @httpQuery name {key:?}"));
                 }
-                let append = quote! { url.query_pairs_mut().append_pair(#key, #text); };
+                let append = quote! {
+                    if !query.is_empty() {
+                        query.push('&');
+                    }
+                    push_encoded(&mut query, #key);
+                    query.push('=');
+                    push_encoded(&mut query, #text);
+                };
                 queries.extend(if arg.field.required {
                     append
                 } else {
@@ -135,14 +142,42 @@ fn request(input: &Value, command: &Command, uri: &str) -> Result<TokenStream, S
         }
     }
     let path = path_segments(uri, labels)?;
-    Ok(quote! {
-        {
-            let mut segments = url.path_segments_mut().map_err(|_| "invalid HTTP base path")?;
-            segments.pop_if_empty();
-            #path
+    let encoder = (!command.inputs.is_empty()).then(component_encoder);
+    let query = (!queries.is_empty()).then(|| {
+        quote! {
+            let mut query = String::new();
+            #queries
+            if !query.is_empty() {
+                url.set_query(Some(&query));
+            }
         }
-        #queries
+    });
+    Ok(quote! {
+        #encoder
+        let mut path = url.path().strip_suffix('/').unwrap_or(url.path()).to_owned();
+        #path
+        url.set_path(&path);
+        #query
     })
+}
+
+// Smithy components use the RFC 3986 unreserved set. set_path and set_query
+// preserve the resulting escapes, including any already in the base path.
+fn component_encoder() -> TokenStream {
+    quote! {
+        fn push_encoded(dest: &mut String, value: &str) {
+            const HEX: &[u8; 16] = b"0123456789ABCDEF";
+            for byte in value.bytes() {
+                if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+                    dest.push(char::from(byte));
+                } else {
+                    dest.push('%');
+                    dest.push(char::from(HEX[usize::from(byte >> 4)]));
+                    dest.push(char::from(HEX[usize::from(byte & 15)]));
+                }
+            }
+        }
+    }
 }
 
 fn path_segments(
@@ -159,21 +194,24 @@ fn path_segments(
                 .remove(name)
                 .ok_or_else(|| format!("unknown, repeated or greedy URI label {part}"))?;
             let error = format!("invalid HTTP path label {name}");
-            // URL path setters silently drop dot segments and some control characters.
+            // URL parsers normalize dot segments even when percent-encoded.
             segments.extend(quote! {
                 let label: &str = #text;
-                if matches!(label, "" | "." | "..") || label.chars().any(char::is_control) {
+                if matches!(label, "" | "." | "..") {
                     return Err(#error.into());
                 }
-                segments.push(label);
+                path.push('/');
+                push_encoded(&mut path, label);
             });
-        } else if uri == "/"
-            || (!matches!(part, "" | "." | "..")
-                && part
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"-._~".contains(&b)))
+        } else if uri == "/" {
+            segments.extend(quote! { path.push('/'); });
+        } else if !matches!(part, "" | "." | "..")
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-._~".contains(&b))
         {
-            segments.extend(quote! { segments.push(#part); });
+            let literal = format!("/{part}");
+            segments.extend(quote! { path.push_str(#literal); });
         } else {
             return Err(format!("unsupported @http URI segment {part:?}"));
         }
@@ -196,19 +234,35 @@ fn response(
     if matches!(status, 204 | 205) {
         return Err(format!("HTTP {status} cannot return a JSON object"));
     }
+    let mut checks = TokenStream::new();
     for field in &command.outputs {
-        check_traits(&shape["members"][&field.name], &[])
+        // Request-only traits have no effect when the same shape is a response.
+        check_traits(&shape["members"][&field.name], &[LABEL, QUERY])
             .map_err(|e| format!("{}: {e}", field.name))?;
         if !json_kind(&field.kind) {
             return Err(format!("{}: HTTP blob decoding is unsupported", field.name));
         }
+        let name = member(&field.name);
+        let invalid = match &field.kind {
+            Kind::Float | Kind::Double if field.required => quote! { !decoded.#name.is_finite() },
+            Kind::Float | Kind::Double => quote! { decoded.#name.is_some_and(|v| !v.is_finite()) },
+            Kind::List(item) if matches!(**item, Kind::Float | Kind::Double) => {
+                let flatten = (!field.required).then(|| quote!(.flatten()));
+                quote! { decoded.#name.iter() #flatten .any(|v| !v.is_finite()) }
+            }
+            _ => continue,
+        };
+        let error = format!("non-finite HTTP JSON value in {}", field.name);
+        checks.extend(quote! { if #invalid { return Err(#error.into()); } });
     }
     Ok(quote! {
         let object: ::serde_json::Map<String, ::serde_json::Value> =
             ::serde_json::from_reader(::std::io::BufReader::new(response))
                 .map_err(|_| "expected an HTTP JSON object")?;
-        ::serde_json::from_value(::serde_json::Value::Object(object))
-            .map_err(|_| concat!("invalid HTTP JSON response for ", stringify!(#output)).to_owned())
+        let decoded: #output = ::serde_json::from_value(::serde_json::Value::Object(object))
+            .map_err(|_| concat!("invalid HTTP JSON response for ", stringify!(#output)))?;
+        #checks
+        Ok(decoded)
     })
 }
 
