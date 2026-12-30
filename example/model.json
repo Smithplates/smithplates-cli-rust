@@ -1,0 +1,59 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "demo#Tools": {
+      "type": "service",
+      "version": "1",
+      "operations": [{"target": "demo#PreviewNote"}]
+    },
+    "demo#PreviewNote": {
+      "type": "operation",
+      "traits": {
+        "smithy.api#documentation": "Preview a note and report the size of its attachment.",
+        "smithplates.cli#command": {"path": ["notes", "preview"]}
+      },
+      "input": {"target": "demo#PreviewNoteInput"},
+      "output": {"target": "demo#PreviewNoteOutput"}
+    },
+    "demo#Tags": {
+      "type": "list",
+      "member": {"target": "smithy.api#String"}
+    },
+    "demo#PreviewNoteInput": {
+      "type": "structure",
+      "traits": {"smithy.api#input": {}},
+      "members": {
+        "title": {
+          "target": "smithy.api#String",
+          "traits": {"smithy.api#required": {}, "smithplates.cli#arg": {"position": 1}}
+        },
+        "urgent": {
+          "target": "smithy.api#Boolean",
+          "traits": {"smithplates.cli#arg": {"long": "urgent", "short": "u"}}
+        },
+        "tags": {
+          "target": "demo#Tags",
+          "traits": {"smithplates.cli#arg": {"long": "tag", "short": "t"}}
+        },
+        "detail": {
+          "target": "smithy.api#Document",
+          "traits": {"smithplates.cli#arg": {"long": "detail", "encoding": "json"}}
+        },
+        "attachment": {
+          "target": "smithy.api#Blob",
+          "traits": {"smithplates.cli#arg": {"long": "attachment", "encoding": "base64"}}
+        }
+      }
+    },
+    "demo#PreviewNoteOutput": {
+      "type": "structure",
+      "traits": {"smithy.api#output": {}},
+      "members": {
+        "headline": {"target": "smithy.api#String", "traits": {"smithy.api#required": {}}},
+        "tags": {"target": "demo#Tags"},
+        "detail": {"target": "smithy.api#Document"},
+        "attachmentBytes": {"target": "smithy.api#Long"}
+      }
+    }
+  }
+}

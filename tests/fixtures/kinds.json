@@ -1,0 +1,59 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "demo#Tools": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {"target": "demo#CheckNumbers"},
+        {"target": "demo#Self"},
+        {"target": "demo#Upload"}
+      ]
+    },
+    "demo#CheckNumbers": {
+      "type": "operation",
+      "traits": {"smithplates.cli#command": {"path": ["data", "values", "check"]}},
+      "input": {"target": "demo#Numbers"},
+      "output": {"target": "demo#Numbers"}
+    },
+    "demo#Numbers": {
+      "type": "structure",
+      "members": {
+        "type": {"target": "smithy.api#Byte", "traits": {
+          "smithy.api#required": {}, "smithplates.cli#arg": {"position": 1}
+        }},
+        "sample": {"target": "smithy.api#Short", "traits": {"smithplates.cli#arg": {"position": 2}}},
+        "itemCount": {"target": "smithy.api#Integer"},
+        "total": {"target": "smithy.api#Long"},
+        "ratio": {"target": "smithy.api#Float"},
+        "rate": {"target": "smithy.api#Double"},
+        "gen": {"target": "smithy.api#String"},
+        "enabled": {"target": "smithy.api#Boolean", "traits": {"smithy.api#required": {}}}
+      }
+    },
+    "demo#Upload": {
+      "type": "operation",
+      "traits": {"smithplates.cli#command": {"path": ["data", "values", "upload"]}},
+      "input": {"target": "demo#UploadInput"}
+    },
+    "demo#UploadInput": {
+      "type": "structure",
+      "members": {
+        "ids": {"target": "demo#Ids", "traits": {
+          "smithy.api#required": {}, "smithplates.cli#arg": {"position": 1}
+        }},
+        "blobs": {"target": "demo#Blobs", "traits": {"smithy.api#required": {}}},
+        "docs": {"target": "demo#Documents"},
+        "flags": {"target": "demo#Flags"}
+      }
+    },
+    "demo#Ids": {"type": "list", "member": {"target": "smithy.api#Integer"}},
+    "demo#Blobs": {"type": "list", "member": {"target": "smithy.api#Blob"}},
+    "demo#Documents": {"type": "list", "member": {"target": "smithy.api#Document"}},
+    "demo#Flags": {"type": "list", "member": {"target": "smithy.api#Boolean"}},
+    "demo#Self": {
+      "type": "operation",
+      "traits": {"smithplates.cli#command": {"path": ["check"]}}
+    }
+  }
+}
